@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# project: data and large outputs
+data/MNIST/
+data/*.mat
+data/raw_cache.npz
+data/style_stats.npz
+checkpoints/
+embeddings/
+*.pt
