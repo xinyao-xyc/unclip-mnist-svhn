@@ -53,11 +53,13 @@ def load_raw() -> dict[str, np.ndarray]:
     return out
 
 
-def to_float(x_uint8: np.ndarray | torch.Tensor, device="cpu") -> torch.Tensor:
-    """uint8 (N,C,H,W) -> float32 tensor in [0, 1]."""
-    x = torch.as_tensor(x_uint8, device=device)
+def to_float(x_uint8: np.ndarray | torch.Tensor, device=None) -> torch.Tensor:
+    """uint8 (N,C,H,W) -> float32 tensor in [0, 1].
+    A tensor stays on its own device unless `device` is given."""
+    x = torch.as_tensor(x_uint8)
+    if device is not None:
+        x = x.to(device)
     return x.float().div_(255.0)
-
 
 # ---------------------------------------------------------------------------
 # splits
