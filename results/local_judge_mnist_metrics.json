@@ -1,0 +1,5 @@
+{
+  "val_accuracy": 0.977,
+  "test_accuracy": 0.9805,
+  "epochs": 20
+}

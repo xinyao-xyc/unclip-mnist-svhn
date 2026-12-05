@@ -1,0 +1,98 @@
+{
+  "domain": "svhn",
+  "d1_epoch": 23,
+  "d2_epoch": 22,
+  "model_seed": 12,
+  "embedding_tag": "step3_source",
+  "params_d1": 298595,
+  "params_d2_including_posterior": 1092195,
+  "embedding_sha256": "ef9e3517000eaa21f17a591a023e2c5f658d81f78afbddd8b372e74643e58b12",
+  "seed": 17,
+  "judge_path": "checkpoints/local_judge_svhn.torchscript.pt",
+  "judge_sha256": "d8251e7c30b208685cd91f55d0a29b4b2a72ffe3b95deab59e52f8e70b80ac97",
+  "mse": {
+    "d1": 0.04346708208322525,
+    "d2_mean": 0.006699350196868181,
+    "d2_zero": 0.05103813484311104
+  },
+  "reconstruction_loss_per_image": {
+    "d1": 133.5308837890625,
+    "d2_mean": 20.580408096313477,
+    "d2_zero": 156.78916931152344
+  },
+  "kl_per_dimension": [
+    1.4089624881744385,
+    0.5285504460334778,
+    0.000843735528178513,
+    0.0019559459760785103,
+    0.8123810291290283,
+    1.4313125610351562,
+    0.611116349697113,
+    0.7091782689094543,
+    0.35525286197662354,
+    0.7443467378616333,
+    0.0023091111797839403,
+    1.1507365703582764,
+    0.18094074726104736,
+    2.7788262367248535,
+    0.0012788557214662433,
+    0.9831354022026062
+  ],
+  "active_dimensions": 12,
+  "digit_accuracy": {
+    "real": 0.7900000214576721,
+    "d1": 0.6990000605583191,
+    "d2_mean": 0.7780000567436218,
+    "d2_zero": 0.29200002551078796
+  },
+  "judge_real_full_test_accuracy": 0.8002458512599877,
+  "swap_style_correlation": {
+    "brightness": 0.9986818280883434,
+    "contrast": 0.9473516628177941,
+    "mean_R": 0.99523978681258,
+    "mean_G": 0.9923368184067441,
+    "mean_B": 0.9966678785434052
+  },
+  "style_spread_standardized": {
+    "brightness": 0.8338366702351464,
+    "contrast": 0.6894140004644244,
+    "mean_R": 0.8201990837432227,
+    "mean_G": 0.8260522084094903,
+    "mean_B": 0.8403056307198216
+  },
+  "mean_absolute_pixel_change_between_z_samples": 0.1902819573879242,
+  "swap_digit_retention": 0.6800000071525574,
+  "prior_sample_digit_retention": 0.704625,
+  "z_digit_probe": {
+    "C": 10.0,
+    "val_accuracy": 0.2377832377832378,
+    "test_accuracy": 0.22510755992624462
+  },
+  "z_style_probes": {
+    "brightness": {
+      "alpha": 1.0,
+      "val_r2": 0.9881307752026128,
+      "test_r2": 0.9861012274702579
+    },
+    "contrast": {
+      "alpha": 1.0,
+      "val_r2": 0.4528287582881514,
+      "test_r2": 0.4780124554250865
+    },
+    "mean_R": {
+      "alpha": 1.0,
+      "val_r2": 0.9790868642300281,
+      "test_r2": 0.9774045565224955
+    },
+    "mean_G": {
+      "alpha": 1.0,
+      "val_r2": 0.9749801730053591,
+      "test_r2": 0.974646924338754
+    },
+    "mean_B": {
+      "alpha": 0.001,
+      "val_r2": 0.9894969121740144,
+      "test_r2": 0.987523455354756
+    }
+  }
+}

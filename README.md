@@ -35,7 +35,7 @@ Run the scripts in order from the repository root.
 | 2. Embedding eval | `python scripts/03b_eval_embedding.py` | `results/embedding_summary.csv`, `results/embedding_style_probes.csv`, `figures/embed_main_loss.png` |
 | 5c. Embedding ablations | `bash scripts/run_step2_all.sh` | same tables with rows `main`, `allpos`, `dim8`, `dim256` |
 | 3. Decoders | `python scripts/04_train_decoders.py` | *(Yiming)* |
-| 4. Priors + generation | `python scripts/05_train_priors.py`, `06_generate_eval.py` | *(Junming)* |
+| 4. Priors + generation | `python scripts/05_train_priors.py`, `scripts/06_generate_eval.py` | two-seed prior checkpoints, generation figures and metrics |
 | 5. Exploration | `python scripts/07_*.py` | *(team)* |
 
 ## Seeds and saved index files
@@ -99,6 +99,90 @@ data/indices/              saved index files (committed)
 results/                   tables (csv / json)
 figures/                   figures
 ```
+
+## Step 3: decoders
+
+`scripts/04_train_decoders.py` trains a deterministic D1 and a conditional VAE D2
+for each domain, using precomputed embeddings from a frozen encoder. D1 decodes
+only the embedding; D2 decodes the embedding concatenated with a 16-dimensional
+latent z, whose Gaussian posterior is inferred from the image and embedding.
+Both decode from 128x4x4 through three transposed convolutions to 32x32;
+MNIST outputs are center-cropped. The posterior uses a separate trainable copy
+of the domain encoder architecture. Reconstruction is pixel-summed BCE for MNIST
+and squared error for SVHN; D2 adds the KL sum with weight 1. Both models use
+Adam 1e-3, batch 128, at most 30 epochs and independently select validation
+reconstruction with posterior mean and patience 4. The default seeds are 11, 12.
+
+```bash
+python scripts/03_train_embedding.py --tag step3_source
+python scripts/04_train_decoders.py --embedding-tag step3_source
+python scripts/04c_train_local_judges.py
+python scripts/04b_eval_decoders.py --judge-mnist checkpoints/local_judge_mnist.torchscript.pt --judge-svhn checkpoints/local_judge_svhn.torchscript.pt
+python scripts/04b_eval_decoders.py --model-seed 12 --judge-mnist checkpoints/local_judge_mnist.torchscript.pt --judge-svhn checkpoints/local_judge_svhn.torchscript.pt
+python scripts/04d_summarize_decoders.py
+```
+
+The local judges are a fallback, not the team's official judges. Evaluation
+reports their accuracy on real images so generated-image accuracy can be
+interpreted in context; pass TorchScript classifiers returning ten logits to use
+other judges. Without judges the remaining metrics and figures still run, and
+digit accuracy is reported as unavailable. Reconstructions have four rows:
+original, D1, D2 posterior mean, D2 zero latent. Swap grids put embedding source
+digits in rows and posterior-mean latent source digits in columns. Style spread
+is the mean within-image standard deviation of each standardized style statistic over
+eight normal-prior samples for each of 1,000 fixed test images. Swap style
+correlation is measured over the 100 grid cells against the latent-source
+statistic. Checkpoints include a SHA-256 fingerprint of the embedding file, checked
+before evaluation; moving files is fine, changing their contents requires retraining.
+Prior-sample digit retention uses those same 1,000 images and eight z samples each;
+swap retention uses the 100 cells in the fixed grid.
+Latent probes use posterior means, select regularization on validation,
+and report test scores. The summary reports sample standard deviations across seeds.
+Checkpoints named `decoder_{domain}_seed{seed}.pt` contain `d1`, `d2`, and
+`posterior` state dictionaries, plus the embedding tag and fingerprint; load D2
+with `ImageDecoder(domain, ck['dim'], ck['z_dim'])` for Step 4. Earlier files
+without a seed suffix are legacy experiments and do not follow the course recipe.
+The provided results use a separately retrained `step3_source` embedding and local
+judges. To use the team's main embedding instead, replace `step3_source` with
+`main` and retrain both decoders, then rerun evaluation with the team's judges.
+GPU kernels may not be bitwise deterministic even with fixed seeds.
+
+## Step 4: cross-domain priors and generation
+
+First complete Step 3 for both domains and both seeds, then run:
+
+```bash
+python scripts/05_train_priors.py --embedding-tag step3_source
+python scripts/06_generate_eval.py --model-seed 11 --judge-mnist checkpoints/local_judge_mnist.torchscript.pt --judge-svhn checkpoints/local_judge_svhn.torchscript.pt
+python scripts/06_generate_eval.py --model-seed 12 --judge-mnist checkpoints/local_judge_mnist.torchscript.pt --judge-svhn checkpoints/local_judge_svhn.torchscript.pt
+python scripts/06b_summarize_generation.py
+```
+
+The P1/P2 networks have two 256-unit hidden layers. P1 uses normalized
+output and cosine loss; P2 uses diagonal Gaussian NLL before sample
+normalization. Both use Adam 1e-3, batch 256, up to 5,000 steps. Validation
+is checked every 250 steps and patience is five checks. P0 is the identity;
+the oracle uses independently sampled same-digit target-test embeddings.
+Training uses saved pair indices and no judge or label-based loss.
+
+Each direction uses its fixed 1,000 source images and four draws. Oracle and
+real-target comparison indices are saved in `data/indices/generation_*.npz`.
+Style spread is the mean within-source standard deviation of standardized
+statistics; leakage reports absolute correlations for every source/target style
+pair before and after subtracting its per-digit mean. Each output embedding is
+compared to an independently sampled same-digit target embedding. Results are in
+`results/generation_seed*.json`, `generation_summary.json`, and
+`generation_coherence.csv`; figures have four samples per source in rows.
+The two-seed summary combines corresponding prior and D2 seeds, so variation
+reflects both. P2 validation NLL in the present runs is volatile. The local SVHN
+judge is a provisional evaluator, and its real-test accuracy accompanies results.
+The checkpoint, embedding, and judge weights are git-ignored and must be shared
+separately for direct reproduction.
+
+For rough context only, Shi et al., Table 2, report MMVAE cross-generation
+coherence of 86.4% MNIST to SVHN and 69.1% SVHN to MNIST. Their models,
+classifiers and protocol differ from ours, so these are not controlled comparisons:
+https://proceedings.neurips.cc/paper_files/paper/2019/file/0ae775a8cb3b499ad1fca944e6f5c836-Paper.pdf
 
 ## Contrastive embedding: implementation notes
 

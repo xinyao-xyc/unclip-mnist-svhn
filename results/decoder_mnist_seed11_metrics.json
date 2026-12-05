@@ -1,0 +1,84 @@
+{
+  "domain": "mnist",
+  "d1_epoch": 30,
+  "d2_epoch": 30,
+  "model_seed": 11,
+  "embedding_tag": "step3_source",
+  "params_d1": 297569,
+  "params_d2_including_posterior": 884161,
+  "embedding_sha256": "ef9e3517000eaa21f17a591a023e2c5f658d81f78afbddd8b372e74643e58b12",
+  "seed": 17,
+  "judge_path": "checkpoints/local_judge_mnist.torchscript.pt",
+  "judge_sha256": "bf524da98d3d9b66f2c8c8fe40622b2a4845bdd2434bee1699fee95897580bc7",
+  "mse": {
+    "d1": 0.03666144609451294,
+    "d2_mean": 0.012391455471515656,
+    "d2_zero": 0.07156740874052048
+  },
+  "reconstruction_loss_per_image": {
+    "d1": 135.31753540039062,
+    "d2_mean": 78.20448303222656,
+    "d2_zero": 274.59271240234375
+  },
+  "kl_per_dimension": [
+    1.3891209363937378,
+    0.0013935075839981437,
+    2.535085439682007,
+    2.2110068798065186,
+    0.0015916373813524842,
+    1.7566616535186768,
+    0.002367710694670677,
+    0.001999422674998641,
+    1.5196415185928345,
+    0.0011693898122757673,
+    0.0017281859181821346,
+    1.5950398445129395,
+    0.0015499474247917533,
+    1.704579472541809,
+    0.0012169885449111462,
+    1.730365514755249
+  ],
+  "active_dimensions": 8,
+  "digit_accuracy": {
+    "real": 0.9790000319480896,
+    "d1": 0.9650000333786011,
+    "d2_mean": 0.9740000367164612,
+    "d2_zero": 0.9890000224113464
+  },
+  "judge_real_full_test_accuracy": 0.9805,
+  "swap_style_correlation": {
+    "ink": 0.5400066135343542,
+    "slant": 0.8627377542114278,
+    "width": 0.3851898607060854
+  },
+  "style_spread_standardized": {
+    "ink": 0.7109511270768273,
+    "slant": 0.7590288736885451,
+    "width": 0.6483899718240101
+  },
+  "mean_absolute_pixel_change_between_z_samples": 0.1212356686592102,
+  "swap_digit_retention": 1.0,
+  "prior_sample_digit_retention": 0.95,
+  "z_digit_probe": {
+    "C": 100.0,
+    "val_accuracy": 0.8653333333333333,
+    "test_accuracy": 0.877
+  },
+  "z_style_probes": {
+    "ink": {
+      "alpha": 0.1,
+      "val_r2": 0.8688807315552806,
+      "test_r2": 0.8793180516618465
+    },
+    "slant": {
+      "alpha": 0.001,
+      "val_r2": 0.8698495802434854,
+      "test_r2": 0.86955920280897
+    },
+    "width": {
+      "alpha": 0.1,
+      "val_r2": 0.8281191214077643,
+      "test_r2": 0.8302005927706263
+    }
+  }
+}
