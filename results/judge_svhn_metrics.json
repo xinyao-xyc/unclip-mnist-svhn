@@ -1,0 +1,35 @@
+{
+  "domain": "svhn",
+  "train_size": 65931,
+  "validation_size": 7326,
+  "test_size": 26032,
+  "best_epoch": 22,
+  "best_validation_accuracy": 0.9545454545454546,
+  "test_loss": 0.2667050463477746,
+  "test_accuracy": 0.9574370006146281,
+  "test_accuracy_by_digit": [
+    0.96100914478302,
+    0.9780349135398865,
+    0.9626415967941284,
+    0.9514226317405701,
+    0.954023003578186,
+    0.9563758373260498,
+    0.9524531960487366,
+    0.9489846229553223,
+    0.9204819202423096,
+    0.947335422039032
+  ],
+  "normalization_mean": [
+    0.4378923508182121,
+    0.4440908145242881,
+    0.4731834851146101
+  ],
+  "normalization_std": [
+    0.19797625720851844,
+    0.20098367143546172,
+    0.1969797264647589
+  ],
+  "checkpoint": "checkpoints/judge_svhn.pt",
+  "torchscript": "checkpoints/judge_svhn.torchscript.pt",
+  "elapsed_seconds": 595.68798661232
+}

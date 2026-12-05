@@ -1,0 +1,31 @@
+{
+  "domain": "mnist",
+  "train_size": 54000,
+  "validation_size": 6000,
+  "test_size": 10000,
+  "best_epoch": 12,
+  "best_validation_accuracy": 0.995,
+  "test_loss": 0.016558074305678197,
+  "test_accuracy": 0.9951,
+  "test_accuracy_by_digit": [
+    0.9989795684814453,
+    0.9982379078865051,
+    0.998062014579773,
+    0.9950494766235352,
+    0.9938900470733643,
+    0.9943946003913879,
+    0.9947807788848877,
+    0.9892995953559875,
+    0.9958932399749756,
+    0.9920713305473328
+  ],
+  "normalization_mean": [
+    0.1306605548871535
+  ],
+  "normalization_std": [
+    0.30810923327611006
+  ],
+  "checkpoint": "checkpoints/judge_mnist.pt",
+  "torchscript": "checkpoints/judge_mnist.torchscript.pt",
+  "elapsed_seconds": 193.2811291217804
+}
