@@ -30,7 +30,7 @@ Run the scripts in order from the repository root.
 | Step | Command | Produces |
 |---|---|---|
 | 1. Data | `python scripts/01_make_indices.py` | `data/indices/*.npz` (splits, pairs, prompts, fixed evaluation images) |
-| 2. Judges | `python scripts/02_train_judges.py` | *(Junming)* |
+| 2. Judges | `python scripts/02_train_judges.py` | `results/judge_mnist_metrics.json`, `results/judge_svhn_metrics.json`, `results/judge_mnist_trainlog.json`, `results/judge_svhn_trainlog.json`, checkpoints |
 | 2. Embedding | `python scripts/03_train_embedding.py` | `checkpoints/embed_main.pt`, `embeddings/embed_main.npz`, `results/embed_main_trainlog.csv` |
 | 2. Embedding eval | `python scripts/03b_eval_embedding.py` | `results/embedding_summary.csv`, `results/embedding_style_probes.csv`, `figures/embed_main_loss.png` |
 | 5c. Embedding ablations | `bash scripts/run_step2_all.sh` | same tables with rows `main`, `allpos`, `dim8`, `dim256` |
