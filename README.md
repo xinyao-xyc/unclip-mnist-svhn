@@ -36,7 +36,10 @@ Run the scripts in order from the repository root.
 | 5c. Embedding ablations | `bash scripts/run_step2_all.sh` | same tables with rows `main`, `allpos`, `dim8`, `dim256` |
 | 3. Decoders | `python scripts/04_train_decoders.py` | *(Yiming)* |
 | 4. Priors + generation | `python scripts/05_train_priors.py`, `scripts/06_generate_eval.py` | two-seed prior checkpoints, generation figures and metrics |
-| 5. Exploration | `python scripts/07_step5a_interpolation.py`, `python scripts/08_step5b_style_transfer.py`, `python scripts/09_step5c_ablation_summary.py`, `python scripts/07_exploration.py` | `results/step5*`, `figures/step5*` |
+| 5. Exploration | `python scripts/07_step5a_interpolation.py`, 
+`python scripts/08_step5b_style_transfer.py`, 
+`python scripts/09_step5c_ablation_summary.py`, 
+`python scripts/07_exploration.py` | `results/step5*`, `figures/step5*` |
 
 ## Seeds and saved index files
 
