@@ -1,8 +1,28 @@
+"""Step 2: train the digit judges (MNIST / SVHN) and export TorchScript classifiers.
+
+Usage (from anywhere; the script finds the repository root itself):
+    python scripts/02_train_judges.py
+    python scripts/02_train_judges.py --domains mnist --epochs 5      # quick test
+
+Outputs:
+    checkpoints/judge_{domain}.pt              best (validation-selected) weights
+    checkpoints/judge_{domain}.torchscript.pt  scripted model, normalization included
+    results/judge_{domain}_trainlog.csv        per-epoch log
+    results/judge_{domain}_metrics.json        test metrics
+    results/judge_summary.json / judge_summary.csv
+"""
+from __future__ import annotations
+
 import argparse
 import csv
 import json
 import random
+import sys
 import time
+from pathlib import Path
+
+# Make `import config` / `import src...` work no matter where the script is launched from.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 import torch
@@ -18,37 +38,25 @@ BATCH_SIZE = 256
 LEARNING_RATE = 1e-3
 WEIGHT_DECAY = 1e-4
 EARLY_STOPPING_PATIENCE = 6
-NUM_WORKERS = 2
+# The data already sit in memory as tensors, so worker processes only add overhead
+# (and break on Windows/macOS spawn). Keep 0 unless you really need it.
+NUM_WORKERS = 0
 JUDGE_SEED = 13
 
 
-def get_device(name="auto"):
+def get_device(name: str = "auto") -> torch.device:
     if name != "auto":
         return torch.device(name)
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def set_seed(seed):
+def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-
-device = get_device("auto")
-print(f"Device: {device}")
-if device.type == "cuda":
-    print(f"GPU: {torch.cuda.get_device_name(device)}")
-
-# Verify that the shared index files are present before loading the datasets.
-required_indices = [C.INDEX_DIR / name for name in ("splits.npz", "pairs.npz", "prompts.npz")]
-missing = [str(path) for path in required_indices if not path.exists()]
-if missing:
-    raise FileNotFoundError(
-        "Missing saved index files:\n" + "\n".join(missing) +
-        "\nRun scripts/01_make_indices.py from the repository root first."
-    )
 
 class DigitJudge(nn.Module):
     """Compact CNN returning ten logits; input is float NCHW in [0, 1]."""
@@ -101,13 +109,6 @@ class DigitJudge(nn.Module):
         x = (x - self.input_mean) / self.input_std
         return self.classifier(self.features(x))
 
-def set_seed(seed: int) -> None:
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-
 
 def channel_stats(x_uint8: np.ndarray, chunk_size: int = 2048) -> tuple[list[float], list[float]]:
     """Compute per-channel mean/std using only training images, without a large copy."""
@@ -143,6 +144,7 @@ def make_loader(x: np.ndarray, y: np.ndarray, batch_size: int, shuffle: bool,
         generator=generator if shuffle else None,
         drop_last=False,
     )
+
 
 def run_epoch(model: nn.Module, loader: DataLoader, device: torch.device,
               optimizer: torch.optim.Optimizer | None = None) -> tuple[float, float]:
@@ -186,6 +188,7 @@ def class_accuracies(model: nn.Module, loader: DataLoader, device: torch.device)
             counts[k] += mask.sum().cpu()
             correct[k] += ((pred == yb) & mask).sum().cpu()
     return [float(correct[k] / counts[k]) if counts[k] else float("nan") for k in range(10)]
+
 
 def train_one_domain(domain: str, raw: dict[str, np.ndarray], splits: dict[str, np.ndarray],
                      device: torch.device, args: argparse.Namespace) -> dict:
@@ -321,64 +324,79 @@ def train_one_domain(domain: str, raw: dict[str, np.ndarray], splits: dict[str, 
     print(f"Saved: {ckpt_path} and {ts_path}")
     return metrics
 
-args = argparse.Namespace(
-    epochs=EPOCHS,
-    batch_size=BATCH_SIZE,
-    lr=LEARNING_RATE,
-    weight_decay=WEIGHT_DECAY,
-    patience=EARLY_STOPPING_PATIENCE,
-    num_workers=NUM_WORKERS,
-    seed=JUDGE_SEED,
-)
 
-if args.epochs <= 0 or args.batch_size <= 0 or args.patience <= 0:
-    raise ValueError("EPOCHS, BATCH_SIZE, and EARLY_STOPPING_PATIENCE must be positive.")
+def check_indices() -> None:
+    """Verify that the shared index files exist before loading the datasets."""
+    required = [C.INDEX_DIR / name for name in ("splits.npz", "pairs.npz", "prompts.npz")]
+    missing = [str(path) for path in required if not path.exists()]
+    if missing:
+        raise FileNotFoundError(
+            "Missing saved index files:\n" + "\n".join(missing) +
+            "\nRun scripts/01_make_indices.py first."
+        )
 
-print(f"Training settings: {vars(args)}")
-raw = load_raw()
-splits, _, _ = load_indices()
 
-judge_results = {}
-for domain in DOMAINS:
-    judge_results[domain] = train_one_domain(domain, raw, splits, device, args)
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--domains", nargs="+", choices=list(DOMAINS), default=list(DOMAINS))
+    ap.add_argument("--epochs", type=int, default=EPOCHS)
+    ap.add_argument("--batch-size", type=int, default=BATCH_SIZE)
+    ap.add_argument("--lr", type=float, default=LEARNING_RATE)
+    ap.add_argument("--weight-decay", type=float, default=WEIGHT_DECAY)
+    ap.add_argument("--patience", type=int, default=EARLY_STOPPING_PATIENCE)
+    ap.add_argument("--num-workers", type=int, default=NUM_WORKERS)
+    ap.add_argument("--seed", type=int, default=JUDGE_SEED)
+    ap.add_argument("--device", default="auto")
+    args = ap.parse_args()
 
-summary_path = C.RESULTS_DIR / "judge_summary.json"
-summary_path.write_text(json.dumps(judge_results, indent=2))
-print(f"\nSaved summary: {summary_path}")
-print("TorchScript paths for downstream evaluation:")
-print(f"  MNIST: {C.CKPT_DIR / 'judge_mnist.torchscript.pt'}")
-print(f"  SVHN:  {C.CKPT_DIR / 'judge_svhn.torchscript.pt'}")
+    if args.epochs <= 0 or args.batch_size <= 0 or args.patience <= 0:
+        ap.error("--epochs, --batch-size and --patience must be positive.")
 
-import pandas as pd
+    device = get_device(args.device)
+    print(f"Device: {device}")
+    if device.type == "cuda":
+        print(f"GPU: {torch.cuda.get_device_name(device)}")
+    print(f"Training settings: {vars(args)}")
 
-summary_rows = []
-for domain, metrics in judge_results.items():
-    summary_rows.append({
-        "domain": domain,
-        "best_epoch": metrics["best_epoch"],
-        "validation_accuracy": metrics["best_validation_accuracy"],
-        "test_accuracy": metrics["test_accuracy"],
-        "test_loss": metrics["test_loss"],
-        "elapsed_seconds": metrics["elapsed_seconds"],
-    })
+    check_indices()
+    raw = load_raw()
+    splits, _, _ = load_indices()
 
-pd.DataFrame(summary_rows)
+    results = {d: train_one_domain(d, raw, splits, device, args) for d in args.domains}
 
-per_digit_rows = []
-for domain, metrics in judge_results.items():
-    for digit, accuracy in enumerate(metrics["test_accuracy_by_digit"]):
-        per_digit_rows.append({"domain": domain, "digit": digit, "test_accuracy": accuracy})
+    # ---- summaries (no pandas needed) ---------------------------------------
+    (C.RESULTS_DIR / "judge_summary.json").write_text(json.dumps(results, indent=2))
+    with open(C.RESULTS_DIR / "judge_summary.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["domain", "best_epoch", "validation_accuracy", "test_accuracy",
+                    "test_loss", "elapsed_seconds"])
+        for d, m in results.items():
+            w.writerow([d, m["best_epoch"], m["best_validation_accuracy"],
+                        m["test_accuracy"], m["test_loss"], m["elapsed_seconds"]])
 
-pd.DataFrame(per_digit_rows).pivot(index="digit", columns="domain", values="test_accuracy")
+    print("\nSummary")
+    print(f"{'domain':8s} {'epoch':>5s} {'val_acc':>8s} {'test_acc':>9s} {'test_loss':>10s}")
+    for d, m in results.items():
+        print(f"{d:8s} {m['best_epoch']:5d} {m['best_validation_accuracy']:8.4f} "
+              f"{m['test_accuracy']:9.4f} {m['test_loss']:10.4f}")
+    print("\nPer-digit test accuracy")
+    print("digit " + " ".join(f"{d:>8s}" for d in results))
+    for k in range(10):
+        print(f"{k:5d} " + " ".join(f"{results[d]['test_accuracy_by_digit'][k]:8.4f}" for d in results))
 
-for domain in DOMAINS:
-    model_path = C.CKPT_DIR / f"judge_{domain}.torchscript.pt"
-    model = torch.jit.load(str(model_path), map_location="cpu").eval()
-    sample = raw[f"{domain}_test_x"][:4]
-    sample = torch.from_numpy(np.ascontiguousarray(sample)).float().div_(255.0)
-    with torch.no_grad():
-        logits = model(sample)
-    print(f"{domain}: input={tuple(sample.shape)}, output={tuple(logits.shape)}")
-    assert logits.shape == (len(sample), 10)
+    # ---- interface check of the exported TorchScript files -------------------
+    for d in results:
+        path = C.CKPT_DIR / f"judge_{d}.torchscript.pt"
+        model = torch.jit.load(str(path), map_location="cpu").eval()
+        sample = torch.from_numpy(np.ascontiguousarray(raw[f"{d}_test_x"][:4])).float().div_(255.0)
+        with torch.no_grad():
+            logits = model(sample)
+        print(f"{d}: input={tuple(sample.shape)}, output={tuple(logits.shape)}")
+        assert logits.shape == (len(sample), 10)
+    print("TorchScript exports passed the interface check.")
+    for d in results:
+        print(f"  {d}: {C.CKPT_DIR / f'judge_{d}.torchscript.pt'}")
 
-print("Both TorchScript exports passed the interface check.")
+
+if __name__ == "__main__":
+    main()
