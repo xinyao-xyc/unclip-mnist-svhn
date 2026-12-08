@@ -40,13 +40,20 @@ Run the scripts in order from the repository root.
 
 ### Which results are used in the report
 
-* Table 1 (embedding), Table 3 (generation, `main` rows of
-  `results/step5c_dimension_generation_ablation.csv`), Table 4 and Step 5(a)/(b)
-  use the main embedding and the official judges (99.51% MNIST, 95.74% SVHN).
-* Table 2 and Figures 2-4 (decoders) come from the `step3_source` run, a re-run of
-  the same embedding recipe and seed, scored with the local judges
-  (98.05% MNIST, 80.02% SVHN). The report reads these digit accuracies relative
-  to the judge's accuracy on real images.
+* Table 1 (embedding), Table 5 (embedding geometry and style probes) and Table 8
+  (embedding ablation) come from `scripts/03b_eval_embedding.py`
+  (`results/embedding_summary.csv`, `results/embed_*_metrics.json`).
+* Tables 6 and 7 (generation and style leakage) are the `main` (64-d) rows of
+  `results/step5c_dimension_generation_ablation.csv`, i.e. Tables 9 and 10, from
+  `scripts/07_exploration.py` + `scripts/09_step5c_ablation_summary.py`. They use the
+  main embedding and the official judges (99.51% MNIST, 95.74% SVHN).
+  Figures 7-8 (Step 5(a)/(b)) use the same setup.
+* Tables 2-4 and Figures 2-4 (decoders) come from the `step3_source` run
+  (`results/decoder_{mnist,svhn}_summary.json`), a re-run of the same embedding
+  recipe and seed, scored with the local judges (98.05% MNIST, 80.02% SVHN on the
+  full test set). Digit retention should be read relative to the judge's accuracy
+  on real images.
+* Figures 5-6 (generated images) come from `scripts/06_generate_eval.py`.
 * `07_exploration.py` retrains decoders for main, dim8 and dim256; the last one
   (dim256) overwrites `checkpoints/decoder_*.pt`. The main decoders are kept in
   `checkpoints/step5c_dimension_ablation/main/`.
@@ -189,7 +196,7 @@ compared to an independently sampled same-digit target embedding. Results are in
 The two-seed summary combines corresponding prior and D2 seeds, so variation
 reflects both. P2 validation NLL in the present runs is volatile. The local SVHN
 judge is a provisional evaluator, and its real-test accuracy accompanies results.
-The generation numbers reported in the paper (Table 3) are instead the `main` rows of
+The generation numbers reported in the paper (Table 6 and 7) are instead the `main` rows of
 the Step 5(c) run, which uses the main embedding and the official judges.
 The checkpoint, embedding, and judge weights are git-ignored and must be shared
 separately for direct reproduction.
