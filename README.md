@@ -30,14 +30,27 @@ Run the scripts in order from the repository root.
 | Step | Command | Produces |
 |---|---|---|
 | 1. Data | `python scripts/01_make_indices.py` | `data/indices/*.npz` (splits, pairs, prompts, fixed evaluation images) |
-| 2. Judges | `python scripts/02_train_judges.py` | `results/judge_mnist_metrics.json`, `results/judge_svhn_metrics.json`, `results/judge_mnist_trainlog.json`, `results/judge_svhn_trainlog.json`, checkpoints |
+| 2. Judges | `python scripts/02_train_judges.py` | `results/judge_mnist_metrics.json`, `results/judge_svhn_metrics.json`, `results/judge_mnist_trainlog.csv`, `results/judge_svhn_trainlog.csv`, checkpoints |
 | 2. Embedding | `python scripts/03_train_embedding.py` | `checkpoints/embed_main.pt`, `embeddings/embed_main.npz`, `results/embed_main_trainlog.csv` |
 | 2. Embedding eval | `python scripts/03b_eval_embedding.py` | `results/embedding_summary.csv`, `results/embedding_style_probes.csv`, `figures/embed_main_loss.png` |
 | 5c. Embedding ablations | `bash scripts/run_step2_all.sh` | same tables with rows `main`, `allpos`, `dim8`, `dim256` |
-| 3. Decoders | `python scripts/04_train_decoders.py` | *(Yiming)* |
+| 3. Decoders | see "Step 3: decoders" below | `results/decoder_{mnist,svhn}_summary.json`, `figures/decoder_*` |
 | 4. Priors + generation | `python scripts/05_train_priors.py`, `scripts/06_generate_eval.py` | two-seed prior checkpoints, generation figures and metrics |
-| 5. Exploration | `python scripts/07_step5a_interpolation.py`, `python scripts/08_step5b_style_transfer.py`, `python scripts/09_step5c_ablation_summary.py`, `python scripts/07_exploration.py` | `results/step5*`, `figures/step5*` |
+| 5. Exploration | `python scripts/07_step5a_interpolation.py`, `python scripts/08_step5b_style_transfer.py`, `python scripts/09_step5c_ablation_summary.py`, `python scripts/07_exploration.py` | `results/step5*`, `figures/step5*` | (`07_exploration.py` is exported from a Colab notebook; run it in Colab)
 
+### Which results are used in the report
+
+* Table 1 (embedding), Table 3 (generation, `main` rows of
+  `results/step5c_dimension_generation_ablation.csv`), Table 4 and Step 5(a)/(b)
+  use the main embedding and the official judges (99.51% MNIST, 95.74% SVHN).
+* Table 2 and Figures 2-4 (decoders) come from the `step3_source` run, a re-run of
+  the same embedding recipe and seed, scored with the local judges
+  (98.05% MNIST, 80.02% SVHN). The report reads these digit accuracies relative
+  to the judge's accuracy on real images.
+* `07_exploration.py` retrains decoders for main, dim8 and dim256; the last one
+  (dim256) overwrites `checkpoints/decoder_*.pt`. The main decoders are kept in
+  `checkpoints/step5c_dimension_ablation/main/`.
+  
 ## Seeds and saved index files
 
 All seeds are in `config.py`:
@@ -176,6 +189,8 @@ compared to an independently sampled same-digit target embedding. Results are in
 The two-seed summary combines corresponding prior and D2 seeds, so variation
 reflects both. P2 validation NLL in the present runs is volatile. The local SVHN
 judge is a provisional evaluator, and its real-test accuracy accompanies results.
+The generation numbers reported in the paper (Table 3) are instead the `main` rows of
+the Step 5(c) run, which uses the main embedding and the official judges.
 The checkpoint, embedding, and judge weights are git-ignored and must be shared
 separately for direct reproduction.
 
